@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Trinetra user profile, salted passcode hash, and accessibility preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "passcodeHash": { "type": "string" },
+        "speechRate": { "type": "number" },
+        "voiceGuidanceEnabled": { "type": "boolean" },
+        "autoConfirmSos": { "type": "boolean" },
+        "highContrastDark": { "type": "boolean" },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "fullName", "phoneNumber", "passcodeHash", "speechRate", "voiceGuidanceEnabled", "autoConfirmSos", "highContrastDark", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "EmergencyContact": {
+      "title": "EmergencyContact",
+      "description": "User's trusted emergency contact for SOS notifications.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "relationship": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "relationship", "createdAt", "updatedAt"]
+    },
+    "MedicineReminder": {
+      "title": "MedicineReminder",
+      "description": "Scheduled voice medicine reminder with local notification trigger.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "medicineName": { "type": "string" },
+        "dosageNote": { "type": "string" },
+        "scheduleTime": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["DAILY", "TWICE_DAILY", "WEEKLY"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "medicineName", "dosageNote", "scheduleTime", "frequency", "active", "createdAt", "updatedAt"]
+    },
+    "HealthcareRecord": {
+      "title": "HealthcareRecord",
+      "description": "User-authorized scanned prescription or medicine label record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "recordType": { "type": "string", "enum": ["PRESCRIPTION", "MEDICINE_LABEL"] },
+        "title": { "type": "string" },
+        "extractedText": { "type": "string" },
+        "summary": { "type": "string" },
+        "uncertainTerms": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "recordType", "title", "extractedText", "summary", "uncertainTerms", "createdAt", "updatedAt"]
+    },
+    "SosEvent": {
+      "title": "SosEvent",
+      "description": "Emergency SOS dispatch log with GPS coordinates and status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "addressSummary": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "DISPATCHED", "CANCELLED"] },
+        "contactsNotifiedCount": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "latitude", "longitude", "addressSummary", "status", "contactsNotifiedCount", "notes", "createdAt", "updatedAt"]
+    },
+    "DriverProfile": {
+      "title": "DriverProfile",
+      "description": "Registered bus driver profile enabling route publishing.",
+      "type": "object",
+      "properties": {
+        "driverId": { "type": "string" },
+        "driverName": { "type": "string" },
+        "operatorName": { "type": "string" },
+        "licenseNumber": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["driverId", "driverName", "operatorName", "licenseNumber", "contactPhone", "active", "createdAt", "updatedAt"]
+    },
+    "BusRoute": {
+      "title": "BusRoute",
+      "description": "Published bus route and schedule searchable by passengers.",
+      "type": "object",
+      "properties": {
+        "driverId": { "type": "string" },
+        "operatorName": { "type": "string" },
+        "busNumber": { "type": "string" },
+        "origin": { "type": "string" },
+        "destination": { "type": "string" },
+        "departureTime": { "type": "string" },
+        "fareInr": { "type": "integer" },
+        "seatsAvailable": { "type": "integer" },
+        "demoRoute": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["driverId", "operatorName", "busNumber", "origin", "destination", "departureTime", "fareInr", "seatsAvailable", "demoRoute", "active", "createdAt", "updatedAt"]
+    },
+    "BusBooking": {
+      "title": "BusBooking",
+      "description": "Confirmed passenger bus booking visible to the passenger and assigned driver.",
+      "type": "object",
+      "properties": {
+        "passengerId": { "type": "string" },
+        "driverId": { "type": "string" },
+        "routeId": { "type": "string" },
+        "busNumber": { "type": "string" },
+        "origin": { "type": "string" },
+        "destination": { "type": "string" },
+        "departureTime": { "type": "string" },
+        "passengerName": { "type": "string" },
+        "seatCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["CONFIRMED", "CANCELLED"] },
+        "demoBooking": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["passengerId", "driverId", "routeId", "busNumber", "origin", "destination", "departureTime", "passengerName", "seatCount", "status", "demoBooking", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and accessibility preferences."
+    },
+    "/users/{userId}/emergency_contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/EmergencyContact" },
+      "description": "User's private emergency contacts."
+    },
+    "/users/{userId}/medicine_reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/MedicineReminder" },
+      "description": "User's private scheduled medicine reminders."
+    },
+    "/users/{userId}/healthcare_records/{recordId}": {
+      "schema": { "$ref": "#/entities/HealthcareRecord" },
+      "description": "User's private scanned prescriptions and medicine labels."
+    },
+    "/users/{userId}/sos_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SosEvent" },
+      "description": "User's private SOS dispatch records."
+    },
+    "/driver_profiles/{driverId}": {
+      "schema": { "$ref": "#/entities/DriverProfile" },
+      "description": "Registered driver profiles with role gating for bus route creation."
+    },
+    "/bus_routes/{routeId}": {
+      "schema": { "$ref": "#/entities/BusRoute" },
+      "description": "Published bus routes searchable by passengers and managed by drivers."
+    },
+    "/bus_bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BusBooking" },
+      "description": "Passenger bus bookings accessible only to the passenger and assigned driver."
+    }
+  }
+}

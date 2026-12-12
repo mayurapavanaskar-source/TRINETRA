@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "555223187205",
+    "project_id": "gen-lang-client-0278922136",
+    "storage_bucket": "gen-lang-client-0278922136.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:555223187205:android:228a3f04f524811094016c",
+        "android_client_info": {
+          "package_name": "com.aistudio.trinetra.vkpmxz"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "555223187205-drd4obtekl4kk4cv0jb5i41gkcvht3h3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.trinetra.vkpmxz",
+            "certificate_hash": "600d4f66f7148677e186437cc91d287b19c74d15"
+          }
+        },
+        {
+          "client_id": "555223187205-sth3da511cucs5pkboe7l73542j4s581.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.trinetra.vkpmxz",
+            "certificate_hash": "b5108e2441664d70c7bae14e8abfbc43c815546f"
+          }
+        },
+        {
+          "client_id": "555223187205-9l8nufs240hg1fqipmgf3aagrc9nak04.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCxYbu7cqfOD-ZOB6idNNsVJpptsnqTMcY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "555223187205-9l8nufs240hg1fqipmgf3aagrc9nak04.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

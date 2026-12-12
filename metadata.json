@@ -1,0 +1,6 @@
+{
+  "name": "Trinetra",
+  "description": "Voice-first AI assistive system for visually impaired individuals featuring live vision, OCR, healthcare reminders, GPS navigation, bus booking, and emergency SOS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

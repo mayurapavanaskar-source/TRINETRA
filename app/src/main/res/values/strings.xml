@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Trinetra</string>
+    <string name="app_tagline">Voice-First AI Assistive Companion</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="voice_welcome_register">Welcome to Trinetra. Let us create your account. What is your name?</string>
+    <string name="voice_welcome_dashboard">Welcome to Trinetra. What would you like to do?</string>
+    <string name="tap_to_speak">Tap to speak or press Volume Up</string>
+    <string name="listening_now">Listening…</string>
+    <string name="processing_now">Thinking…</string>
+    <string name="speaking_now">Speaking…</string>
+    <string name="stop_action">Stop</string>
+    <string name="emergency_sos">Emergency SOS</string>
+    <string name="dial_112">Dial 112 Emergency</string>
+    <string name="camera_permission_rationale">Camera access is required for live object detection, obstacle awareness, surroundings description, and text reading.</string>
+    <string name="mic_permission_rationale">Microphone access enables hands-free natural voice commands throughout Trinetra.</string>
+    <string name="location_permission_rationale">Location access is used for GPS navigation, finding nearby hospitals, and Emergency SOS coordinates.</string>
+</resources>

@@ -22,10 +22,10 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 
 private const val TAG = "TrinetraAiService"
-private const val MODEL_PRIMARY = "gemini-4-hydrogen"
-private const val MODEL_FALLBACK = "gemini-3.5-flash-lite"
-private const val TIMEOUT_PRIMARY_MS = 25_000L
-private const val TIMEOUT_FALLBACK_MS = 35_000L
+private const val MODEL_PRIMARY = "gemini-3.5-flash-lite"
+private const val MODEL_FALLBACK = "gemini-4-hydrogen"
+private const val TIMEOUT_PRIMARY_MS = 12_000L
+private const val TIMEOUT_FALLBACK_MS = 15_000L
 
 private val RETRYABLE_HTTP_CODES = Regex("\\b(?:429|503|504)\\b")
 private val FATAL_HTTP_CODES = Regex("\\b(?:400|401|403)\\b")
@@ -97,7 +97,7 @@ class TrinetraAiService {
             "You route spoken requests for Trinetra, an assistive Android app for visually impaired people. " +
                 "Map natural phrasing to one predefined intent enum. " +
                 "Set requires_confirmation=true for OBJECT_DETECTION, OCR_READ_TEXT, HEALTHCARE_MEDICINE_SCAN, " +
-                "HEALTHCARE_PRESCRIPTION_READ, BUS_BOOK, and EMERGENCY_SOS. " +
+                "HEALTHCARE_PRESCRIPTION_READ, BUS_BOOK, and EMERGENCY_SOS unless Active context already shows Camera active. " +
                 "For OBJECT_DETECTION ask: 'You want me to identify objects around you. Shall I start the live camera scan?' " +
                 "For OCR_READ_TEXT ask: 'You want me to read text in front of you. Shall I start the live camera scan?' " +
                 "For OBSTACLE_DETECTION and SURROUNDINGS_DESCRIPTION set requires_camera=true and requires_confirmation=false. " +
@@ -152,14 +152,14 @@ class TrinetraAiService {
             }
         )
 
-    private val primaryRouter by lazy { buildIntentModel(MODEL_PRIMARY, ThinkingLevel.LOW) }
-    private val fallbackRouter by lazy { buildIntentModel(MODEL_FALLBACK, ThinkingLevel.MINIMAL) }
+    private val primaryRouter by lazy { buildIntentModel(MODEL_PRIMARY, ThinkingLevel.MINIMAL) }
+    private val fallbackRouter by lazy { buildIntentModel(MODEL_FALLBACK, ThinkingLevel.LOW) }
 
-    private val primaryVision by lazy { buildVisionModel(MODEL_PRIMARY, ThinkingLevel.LOW) }
-    private val fallbackVision by lazy { buildVisionModel(MODEL_FALLBACK, ThinkingLevel.MINIMAL) }
+    private val primaryVision by lazy { buildVisionModel(MODEL_PRIMARY, ThinkingLevel.MINIMAL) }
+    private val fallbackVision by lazy { buildVisionModel(MODEL_FALLBACK, ThinkingLevel.LOW) }
 
-    private val primaryDocument by lazy { buildDocumentModel(MODEL_PRIMARY, ThinkingLevel.LOW) }
-    private val fallbackDocument by lazy { buildDocumentModel(MODEL_FALLBACK, ThinkingLevel.MINIMAL) }
+    private val primaryDocument by lazy { buildDocumentModel(MODEL_PRIMARY, ThinkingLevel.MINIMAL) }
+    private val fallbackDocument by lazy { buildDocumentModel(MODEL_FALLBACK, ThinkingLevel.LOW) }
 
     private fun shouldFailover(error: Exception): Boolean {
         if (error is RequestTimeoutException || error is QuotaExceededException) return true
@@ -210,11 +210,7 @@ class TrinetraAiService {
             }
 
             val rawJson = executeWithFailover(primaryRouter, fallbackRouter) { model ->
-                val sb = StringBuilder()
-                model.generateContentStream(input).collect { chunk ->
-                    sb.append(chunk.text.orEmpty())
-                }
-                sb.toString()
+                model.generateContent(input).text.orEmpty()
             }
 
             if (rawJson.isBlank()) {
@@ -244,12 +240,7 @@ class TrinetraAiService {
                 text(focusPrompt)
             }
             val answer = executeWithFailover(primaryVision, fallbackVision) { model ->
-                val sb = StringBuilder()
-                model.generateContentStream(request).collect { chunk ->
-                    val piece = chunk.text
-                    if (!piece.isNullOrEmpty()) sb.append(piece)
-                }
-                sb.toString().trim()
+                model.generateContent(request).text.orEmpty().trim()
             }
             if (answer.isBlank()) Result.failure(IllegalStateException("No scene description returned."))
             else Result.success(answer)
@@ -283,12 +274,7 @@ class TrinetraAiService {
             }
             val answer = executeWithFailover(primaryVision, fallbackVision) { model ->
                 val session = model.startChat(history = history)
-                val sb = StringBuilder()
-                session.sendMessageStream(request).collect { chunk ->
-                    val piece = chunk.text
-                    if (!piece.isNullOrEmpty()) sb.append(piece)
-                }
-                sb.toString().trim()
+                session.sendMessage(request).text.orEmpty().trim()
             }
             if (answer.isBlank()) Result.failure(IllegalStateException("Empty visual answer."))
             else Result.success(answer)
@@ -317,11 +303,7 @@ class TrinetraAiService {
                 )
             }
             val rawJson = executeWithFailover(primaryDocument, fallbackDocument) { model ->
-                val sb = StringBuilder()
-                model.generateContentStream(request).collect { chunk ->
-                    sb.append(chunk.text.orEmpty())
-                }
-                sb.toString()
+                model.generateContent(request).text.orEmpty()
             }
             if (rawJson.isBlank()) {
                 return Result.failure(IllegalStateException("Empty document analysis payload."))
@@ -357,12 +339,7 @@ class TrinetraAiService {
         return try {
             val input = "Extracted text:\n$extractedText\n\nUser follow-up: $question\nAnswer clearly for speech synthesis."
             val answer = executeWithFailover(primaryVision, fallbackVision) { model ->
-                val sb = StringBuilder()
-                model.generateContentStream(input).collect { chunk ->
-                    val piece = chunk.text
-                    if (!piece.isNullOrEmpty()) sb.append(piece)
-                }
-                sb.toString().trim()
+                model.generateContent(input).text.orEmpty().trim()
             }
             if (answer.isBlank()) Result.failure(IllegalStateException("No answer returned."))
             else Result.success(answer)

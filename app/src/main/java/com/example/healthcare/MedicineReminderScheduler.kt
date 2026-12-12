@@ -36,6 +36,8 @@ object MedicineReminderScheduler {
                 putExtra(EXTRA_MEDICINE_NAME, medicineName)
                 putExtra(EXTRA_DOSAGE_NOTE, dosageNote)
                 putExtra(EXTRA_NOTIFICATION_ID, reqCode)
+                putExtra(EXTRA_REMINDER_ID, reminderId)
+                putExtra(EXTRA_SCHEDULE_TIME, scheduleTime)
             }
             val pendingIntent = PendingIntent.getBroadcast(
                 context,
@@ -44,13 +46,19 @@ object MedicineReminderScheduler {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+            val showIntent = PendingIntent.getActivity(
+                context,
+                reqCode,
+                Intent(context, com.example.MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerCal.timeInMillis,
+            alarmManager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(triggerCal.timeInMillis, showIntent),
                 pendingIntent
             )
-            Log.d(SCHED_TAG, "Scheduled reminder for $medicineName at $hour:$minute")
+            Log.d(SCHED_TAG, "Scheduled exact reminder for $medicineName at $hour:${"%02d".format(minute)}")
         } catch (e: Exception) {
             Log.e(SCHED_TAG, "Failed to schedule medicine alarm", e)
         }

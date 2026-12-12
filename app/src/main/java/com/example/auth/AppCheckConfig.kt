@@ -21,18 +21,22 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             FirebaseApp.initializeApp(context)
         }
 
-        val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
-        if (BuildConfig.DEBUG && !debugToken.isNullOrEmpty()) {
+        if (BuildConfig.DEBUG) {
             val persistenceKey = FirebaseApp.getInstance().persistenceKey
             val prefs = context.getSharedPreferences(
                 "$DEBUG_STORE_PREFIX$persistenceKey",
                 Context.MODE_PRIVATE
             )
+            val intentToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
+            val debugToken = when {
+                !intentToken.isNullOrEmpty() -> intentToken
+                else -> prefs.getString(DEBUG_SECRET_KEY, null) ?: java.util.UUID.randomUUID().toString()
+            }
             // Synchronous commit() ensures secret is stored before DebugAppCheckProviderFactory initializes
             prefs.edit()
                 .putString(DEBUG_SECRET_KEY, debugToken)
                 .commit()
-            Log.d(TAG, "App Check debug secret configured successfully.")
+            Log.i(TAG, "FIREBASE_APPCHECK_DEBUG_TOKEN=$debugToken")
 
             FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                 DebugAppCheckProviderFactory.getInstance()

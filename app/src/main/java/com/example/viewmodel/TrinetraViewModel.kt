@@ -483,6 +483,20 @@ class TrinetraViewModel(
             return
         }
 
+        // 2b. Fast-path when already in Read Text & OCR with live camera active:
+        // read immediately without extra confirmation or router latency.
+        val current = _uiState.value
+        if (current.activeModule == TrinetraModule.VISION_OCR && current.cameraActive) {
+            val lower = utterance.lowercase()
+            val isDirectReadCommand = listOf(
+                "read", "extract", "scan", "capture", "what does it say", "what is written", "tell me the text"
+            ).any { it in lower }
+            if (isDirectReadCommand && !lower.startsWith("why") && !lower.startsWith("how")) {
+                captureAndReadDocument()
+                return
+            }
+        }
+
         // 3. Route natural language via Firebase AI Logic Gemini semantic classifier
         activeAiJob?.cancel()
         voiceController.setProcessing()
@@ -521,11 +535,51 @@ class TrinetraViewModel(
             result.onSuccess { parsed ->
                 executeParsedIntent(parsed, utterance, hasCameraPermission, hasLocationPermission)
             }.onFailure { err ->
-                val msg = err.localizedMessage ?: "I could not process that voice command right now."
-                _uiState.update { it.copy(errorBanner = msg) }
-                announceAssistant(msg)
+                val fallbackIntent = fallbackClassifyLocally(utterance)
+                if (fallbackIntent != null) {
+                    executeParsedIntent(fallbackIntent, utterance, hasCameraPermission, hasLocationPermission)
+                } else {
+                    val msg = err.localizedMessage ?: "I could not process that voice command right now."
+                    _uiState.update { it.copy(errorBanner = msg) }
+                    announceAssistant(msg)
+                }
             }
         }
+    }
+
+    private fun fallbackClassifyLocally(utterance: String): ParsedVoiceIntent? {
+        val lower = utterance.lowercase()
+        val intent = when {
+            "extract" in lower || "read text" in lower || "ocr" in lower || "scan text" in lower ->
+                TrinetraIntentType.OCR_READ_TEXT
+            "medicine" in lower -> TrinetraIntentType.HEALTHCARE_MEDICINE_SCAN
+            "prescription" in lower -> TrinetraIntentType.HEALTHCARE_PRESCRIPTION_READ
+            "surroundings" in lower || "describe" in lower || "around me" in lower ->
+                TrinetraIntentType.SURROUNDINGS_DESCRIPTION
+            "obstacle" in lower -> TrinetraIntentType.OBSTACLE_DETECTION
+            "object" in lower || "identify" in lower -> TrinetraIntentType.OBJECT_DETECTION
+            "hospital" in lower -> TrinetraIntentType.HEALTHCARE_FIND_HOSPITAL
+            "where am i" in lower -> TrinetraIntentType.NAVIGATION_WHERE_AM_I
+            "sos" in lower || "emergency" in lower -> TrinetraIntentType.EMERGENCY_SOS
+            "home" in lower -> TrinetraIntentType.GO_HOME
+            else -> return null
+        }
+        return ParsedVoiceIntent(
+            intent = intent,
+            targetModule = com.example.ai.IntentSchemaValidator.defaultModuleFor(intent),
+            confidence = 0.7,
+            requiredPermissions = emptyList(),
+            requiresCamera = intent in setOf(
+                TrinetraIntentType.OCR_READ_TEXT,
+                TrinetraIntentType.HEALTHCARE_MEDICINE_SCAN,
+                TrinetraIntentType.HEALTHCARE_PRESCRIPTION_READ,
+                TrinetraIntentType.SURROUNDINGS_DESCRIPTION,
+                TrinetraIntentType.OBSTACLE_DETECTION,
+                TrinetraIntentType.OBJECT_DETECTION
+            ),
+            requiresConfirmation = false,
+            spokenPrompt = ""
+        )
     }
 
     private fun executeParsedIntent(
@@ -562,40 +616,57 @@ class TrinetraViewModel(
             }
 
             TrinetraIntentType.OCR_READ_TEXT -> {
-                val prompt = parsed.spokenPrompt.ifBlank {
-                    "You want me to read text in front of you. Shall I start the live camera scan?"
-                }
-                if (parsed.requiresConfirmation) {
-                    requestConfirmation(
-                        PendingConfirmation.StartVision(
-                            mode = VisionScanMode.OCR_DOCUMENT,
-                            targetModule = TrinetraModule.VISION_OCR,
-                            promptText = prompt
-                        )
-                    )
+                val stateNow = _uiState.value
+                if (stateNow.cameraActive && stateNow.activeModule == TrinetraModule.VISION_OCR) {
+                    captureAndReadDocument()
                 } else {
-                    startVisionMode(VisionScanMode.OCR_DOCUMENT, TrinetraModule.VISION_OCR, hasCameraPermission)
+                    val prompt = parsed.spokenPrompt.ifBlank {
+                        "You want me to read text in front of you. Shall I start the live camera scan?"
+                    }
+                    if (parsed.requiresConfirmation && !stateNow.cameraActive) {
+                        requestConfirmation(
+                            PendingConfirmation.StartVision(
+                                mode = VisionScanMode.OCR_DOCUMENT,
+                                targetModule = TrinetraModule.VISION_OCR,
+                                promptText = prompt
+                            )
+                        )
+                    } else {
+                        startVisionMode(VisionScanMode.OCR_DOCUMENT, TrinetraModule.VISION_OCR, hasCameraPermission)
+                    }
                 }
             }
 
             TrinetraIntentType.HEALTHCARE_MEDICINE_SCAN -> {
-                requestConfirmation(
-                    PendingConfirmation.StartVision(
-                        mode = VisionScanMode.OCR_MEDICINE,
-                        targetModule = TrinetraModule.VISION_OCR,
-                        promptText = "You want me to scan a medicine label. Shall I open the camera?"
+                val stateNow = _uiState.value
+                if (stateNow.cameraActive && stateNow.activeModule == TrinetraModule.VISION_OCR) {
+                    _uiState.update { it.copy(visionMode = VisionScanMode.OCR_MEDICINE) }
+                    captureAndReadDocument()
+                } else {
+                    requestConfirmation(
+                        PendingConfirmation.StartVision(
+                            mode = VisionScanMode.OCR_MEDICINE,
+                            targetModule = TrinetraModule.VISION_OCR,
+                            promptText = "You want me to scan a medicine label. Shall I open the camera?"
+                        )
                     )
-                )
+                }
             }
 
             TrinetraIntentType.HEALTHCARE_PRESCRIPTION_READ -> {
-                requestConfirmation(
-                    PendingConfirmation.StartVision(
-                        mode = VisionScanMode.OCR_PRESCRIPTION,
-                        targetModule = TrinetraModule.VISION_OCR,
-                        promptText = "You want me to read your prescription. Shall I open the camera?"
+                val stateNow = _uiState.value
+                if (stateNow.cameraActive && stateNow.activeModule == TrinetraModule.VISION_OCR) {
+                    _uiState.update { it.copy(visionMode = VisionScanMode.OCR_PRESCRIPTION) }
+                    captureAndReadDocument()
+                } else {
+                    requestConfirmation(
+                        PendingConfirmation.StartVision(
+                            mode = VisionScanMode.OCR_PRESCRIPTION,
+                            targetModule = TrinetraModule.VISION_OCR,
+                            promptText = "You want me to read your prescription. Shall I open the camera?"
+                        )
                     )
-                )
+                }
             }
 
             TrinetraIntentType.HEALTHCARE_ADD_REMINDER -> {
@@ -741,7 +812,15 @@ class TrinetraViewModel(
         _uiState.update { it.copy(pendingConfirmation = null) }
         when (pending) {
             is PendingConfirmation.StartVision -> {
-                startVisionMode(pending.mode, pending.targetModule, hasCameraPermission)
+                val stateNow = _uiState.value
+                if (stateNow.cameraActive && stateNow.activeModule == pending.targetModule &&
+                    pending.targetModule == TrinetraModule.VISION_OCR
+                ) {
+                    _uiState.update { it.copy(visionMode = pending.mode) }
+                    captureAndReadDocument()
+                } else {
+                    startVisionMode(pending.mode, pending.targetModule, hasCameraPermission)
+                }
             }
             is PendingConfirmation.ConfirmSos -> {
                 dispatchEmergencySos(hasLocationPermission)

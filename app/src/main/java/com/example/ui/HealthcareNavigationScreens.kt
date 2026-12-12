@@ -1,5 +1,10 @@
 package com.example.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +36,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +52,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -67,9 +75,15 @@ fun HealthcareScreen(
     val remindersState by viewModel.medicineRemindersState.collectAsStateWithLifecycle()
     val recordsState by viewModel.healthcareRecordsState.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { }
+
     var medName by remember { mutableStateOf("") }
     var dosageNote by remember { mutableStateOf("") }
-    var scheduleTime by remember { mutableStateOf("08:00") }
+    var scheduleTime by remember { mutableStateOf("10:00") }
+    var selectedAmPm by remember { mutableStateOf("AM") }
 
     Column(
         modifier = Modifier
@@ -179,27 +193,56 @@ fun HealthcareScreen(
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedTextField(
                         value = scheduleTime,
                         onValueChange = { scheduleTime = it },
-                        label = { Text("Time (e.g., 08:00)") },
+                        label = { Text("Time (e.g., 10:00)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f).testTag("reminder_time_input")
                     )
-                    OutlinedTextField(
-                        value = dosageNote,
-                        onValueChange = { dosageNote = it },
-                        label = { Text("Note (After meals)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1.3f).testTag("reminder_note_input")
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = selectedAmPm == "AM",
+                            onClick = { selectedAmPm = "AM" },
+                            label = { Text("AM") }
+                        )
+                        FilterChip(
+                            selected = selectedAmPm == "PM",
+                            onClick = { selectedAmPm = "PM" },
+                            label = { Text("PM") }
+                        )
+                    }
                 }
+                OutlinedTextField(
+                    value = dosageNote,
+                    onValueChange = { dosageNote = it },
+                    label = { Text("Note (e.g., After meals)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("reminder_note_input")
+                )
                 Button(
                     onClick = {
                         if (medName.isNotBlank()) {
-                            viewModel.addMedicineReminder(medName, dosageNote, scheduleTime)
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                ) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                            val rawTime = scheduleTime.trim()
+                            val formattedTime = if (rawTime.contains("am", ignoreCase = true) ||
+                                rawTime.contains("pm", ignoreCase = true)
+                            ) {
+                                rawTime
+                            } else {
+                                "$rawTime $selectedAmPm"
+                            }
+                            viewModel.addMedicineReminder(medName, dosageNote, formattedTime)
                             medName = ""
                             dosageNote = ""
                         }
